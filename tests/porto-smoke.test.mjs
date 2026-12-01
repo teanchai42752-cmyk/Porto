@@ -92,6 +92,11 @@ assert.deepEqual(
   [0, 1, 2, 3, 0, 1, 2, 3],
   'quiz correct answers should be balanced across A/B/C/D',
 );
+const waccQuestion = vm.runInContext('qset[3]', context);
+const calculatedWacc = 0.6 * 12 + 0.4 * 5 * (1 - 0.20);
+assert.equal(calculatedWacc, 8.8, 'WACC inputs should calculate to 8.8%');
+assert.equal(waccQuestion.o[waccQuestion.a], `${calculatedWacc.toFixed(1)}%`, 'Knowledge Trial WACC answer must match the after-tax weighted-cost formula');
+assert.ok(waccQuestion.e.includes('= 8.8%'), 'WACC explanation must match its calculated answer');
 assert.deepEqual(
   [0, 1, 2].map(i => vm.runInContext(`cfoEquipmentCashImpact(${i})`, context)),
   [-540_000, -1_800_000, -1_200_000],
