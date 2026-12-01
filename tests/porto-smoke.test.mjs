@@ -94,7 +94,7 @@ assert.deepEqual(
 );
 const waccQuestion = vm.runInContext('qset[3]', context);
 const calculatedWacc = 0.6 * 12 + 0.4 * 5 * (1 - 0.20);
-assert.equal(calculatedWacc, 8.8, 'WACC inputs should calculate to 8.8%');
+assert.ok(Math.abs(calculatedWacc - 8.8) < 1e-12, 'WACC inputs should calculate to 8.8% within floating-point tolerance');
 assert.equal(waccQuestion.o[waccQuestion.a], `${calculatedWacc.toFixed(1)}%`, 'Knowledge Trial WACC answer must match the after-tax weighted-cost formula');
 assert.ok(waccQuestion.e.includes('= 8.8%'), 'WACC explanation must match its calculated answer');
 assert.deepEqual(
