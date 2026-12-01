@@ -25,6 +25,8 @@ assert.ok(script.includes('csvCell'), 'CSV export must defend against spreadshee
 assert.ok(script.includes('if(S.quizDone||S.quizAnswered)return'), 'quiz answers must not be rewarded repeatedly after a reload');
 assert.ok(script.includes('quizRewarded') && script.includes('cfoRewarded') && script.includes('portfolioRewarded'), 'repeat attempts must not farm progression XP');
 assert.ok(script.includes('function calculateVaR'), 'VaR calculation helper should exist');
+assert.ok(script.includes('function calculateCVaR'), 'CVaR calculation helper should exist');
+assert.match(html, /id="cvarValue"/, 'Risk Command should display 1-day CVaR');
 assert.ok(script.includes('function simulateMonthlyMarket'), 'asset-level market simulation must exist');
 assert.ok(script.includes('function applyMarketReturns'), 'monthly market returns must update individual holdings');
 assert.ok(script.includes("porto-save-v4") && script.includes("porto-save-v3") && script.includes("porto-save-v2"), 'v4 save must preserve v3/v2 migration paths');
@@ -75,6 +77,12 @@ assert.ok(Math.abs(actualStats.risk - Math.sqrt(expectedVariance) * 100) < 1e-10
 const expectedVaR = 1_000_000 * (0.10 / Math.sqrt(252)) * 1.645;
 const actualVaR = vm.runInContext('calculateVaR(1000000, 10, 1.645)', context);
 assert.ok(Math.abs(actualVaR - expectedVaR) < 1e-8, '1-day 95% parametric VaR must use annual volatility / sqrt(252)');
+const normalDensity = Math.exp(-0.5 * 1.645 ** 2) / Math.sqrt(2 * Math.PI);
+const expectedCVaR = 1_000_000 * (0.10 / Math.sqrt(252)) * normalDensity / 0.05;
+const actualCVaR = vm.runInContext('calculateCVaR(1000000, 10, 1.645, 0.05)', context);
+assert.ok(Math.abs(actualCVaR - expectedCVaR) < 1e-8, '1-day 95% parametric CVaR must equal the Normal tail conditional expectation');
+assert.ok(actualCVaR > actualVaR, 'CVaR must exceed VaR for a nonzero Normal-distributed exposure');
+assert.equal(vm.runInContext('calculateCVaR(0, 10, 1.645, 0.05)', context), 0, 'CVaR must be zero when invested exposure is zero');
 
 const blended = Array.from(vm.runInContext('blendAllocations([0.25,0.75,0,0],800,[0.75,0.25,0,0],200)', context));
 assert.ok(Math.abs(blended[0] - 0.35) < 1e-10 && Math.abs(blended[1] - 0.65) < 1e-10, 'rebalance must blend actual holdings by invested value');
